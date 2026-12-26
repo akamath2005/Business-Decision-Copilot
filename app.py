@@ -3,11 +3,12 @@
 import csv
 import json
 import os
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from http import HTTPStatus
 from pathlib import Path
 from urllib.error import URLError
-from urllib.parse import urlsplit
+from socketserver import ThreadingMixIn
 from urllib.request import Request, urlopen
+from wsgiref.simple_server import WSGIServer, make_server
 
 from analytics import analyze, parse_sales
 
@@ -62,66 +63,80 @@ def ai_summary(result, currency):
     return summary
 
 
-class Handler(BaseHTTPRequestHandler):
-    def send_data(self, status, body, content_type):
-        self.send_response(status)
-        self.send_header("Content-Type", content_type)
-        self.send_header("Content-Length", str(len(body)))
-        self.send_header("X-Content-Type-Options", "nosniff")
-        self.send_header("Cache-Control", "no-store")
-        self.send_header("Content-Security-Policy", "default-src 'self'; style-src 'self'; object-src 'none'; frame-ancestors 'none'")
-        self.end_headers()
-        self.wfile.write(body)
+def json_response(status, data):
+    return status, json.dumps(data, allow_nan=False).encode(), "application/json"
 
-    def json_response(self, status, data):
-        self.send_data(status, json.dumps(data, allow_nan=False).encode(), "application/json")
 
-    def do_GET(self):
-        path = urlsplit(self.path).path
+def route_request(environ):
+    path = environ["PATH_INFO"]
+    method = environ["REQUEST_METHOD"]
+    if method in ("GET", "HEAD"):
+        if path == "/health":
+            return json_response(200, {"status": "ok"})
         if path == "/api/config":
-            return self.json_response(200, {"aiEnabled": bool(os.getenv("OPENAI_API_KEY") and os.getenv("OPENAI_MODEL"))})
+            return json_response(200, {
+                "aiEnabled": bool(os.getenv("OPENAI_API_KEY") and os.getenv("OPENAI_MODEL")),
+            })
         if path not in ASSETS:
-            return self.json_response(404, {"error": "Page not found."})
+            return json_response(404, {"error": "Page not found."})
         file, content_type = ASSETS[path]
-        self.send_data(200, (ROOT / file).read_bytes(), content_type)
+        return 200, (ROOT / file).read_bytes(), content_type
 
-    def do_POST(self):
-        path = urlsplit(self.path).path
-        if path not in {"/api/analyze", "/api/briefing"}:
-            return self.json_response(404, {"error": "Endpoint not found."})
-        if self.headers.get_content_type() != "application/json":
-            return self.json_response(415, {"error": "Use an application/json request."})
-        try:
-            size = int(self.headers.get("Content-Length", "0"))
-            if size < 1 or size > MAX_BODY:
-                return self.json_response(413, {"error": "Request must be between 1 byte and 2.5 MB."})
-            data = json.loads(self.rfile.read(size))
-            if not isinstance(data, dict):
-                raise ValueError("Supply a JSON object.")
-            source = data.get("csv")
-            if source is not None and not isinstance(source, str):
-                raise ValueError("CSV must be text.")
-            if source is None:
-                dataset = data.get("dataset", "sample")
-                if dataset not in ("dataco", "sample"):
-                    raise ValueError("Choose an available dataset.")
-                source = DATASETS[dataset]
-            result = analyze(parse_sales(source), data.get("filters"), data.get("scenarios"))
-            if path == "/api/briefing":
-                currency = data.get("currency")
-                if currency not in ("INR", "USD", "EUR", "GBP") or not result["baseline"]:
-                    raise ValueError("Select a currency and an analysis with sales data.")
-                return self.json_response(200, {"summary": ai_summary(result, currency)})
-            self.json_response(200, result)
-        except (ValueError, csv.Error, RecursionError) as error:
-            self.json_response(400, {"error": str(error)})
-        except (URLError, TimeoutError, RuntimeError):
-            self.json_response(502, {"error": "The AI briefing is unavailable. Check the server configuration and try again."})
+    if method != "POST" or path not in {"/api/analyze", "/api/briefing"}:
+        return json_response(404, {"error": "Endpoint not found."})
+    if environ.get("CONTENT_TYPE", "").split(";", 1)[0].strip().lower() != "application/json":
+        return json_response(415, {"error": "Use an application/json request."})
+
+    try:
+        size = int(environ.get("CONTENT_LENGTH") or "0")
+        if size < 1 or size > MAX_BODY:
+            return json_response(413, {"error": "Request must be between 1 byte and 2.5 MB."})
+        data = json.loads(environ["wsgi.input"].read(size))
+        if not isinstance(data, dict):
+            raise ValueError("Supply a JSON object.")
+        source = data.get("csv")
+        if source is not None and not isinstance(source, str):
+            raise ValueError("CSV must be text.")
+        if source is None:
+            dataset = data.get("dataset", "sample")
+            if dataset not in ("dataco", "sample"):
+                raise ValueError("Choose an available dataset.")
+            source = DATASETS[dataset]
+        result = analyze(parse_sales(source), data.get("filters"), data.get("scenarios"))
+        if path == "/api/briefing":
+            currency = data.get("currency")
+            if currency not in ("INR", "USD", "EUR", "GBP") or not result["baseline"]:
+                raise ValueError("Select a currency and an analysis with sales data.")
+            return json_response(200, {"summary": ai_summary(result, currency)})
+        return json_response(200, result)
+    except (ValueError, csv.Error, RecursionError) as error:
+        return json_response(400, {"error": str(error)})
+    except (URLError, TimeoutError, RuntimeError):
+        return json_response(502, {"error": "The AI briefing is unavailable. Check the server configuration and try again."})
+
+
+def application(environ, start_response):
+    status, body, content_type = route_request(environ)
+    start_response(
+        f"{status} {HTTPStatus(status).phrase}",
+        [
+            ("Content-Type", content_type),
+            ("Content-Length", str(len(body))),
+            ("X-Content-Type-Options", "nosniff"),
+            ("Cache-Control", "no-store"),
+            ("Content-Security-Policy", "default-src 'self'; style-src 'self'; object-src 'none'; frame-ancestors 'none'"),
+        ],
+    )
+    return [b"" if environ["REQUEST_METHOD"] == "HEAD" else body]
+
+
+class LocalServer(ThreadingMixIn, WSGIServer):
+    daemon_threads = True
 
 
 if __name__ == "__main__":
     port = int(os.getenv("PORT", "8000"))
-    with ThreadingHTTPServer(("127.0.0.1", port), Handler) as server:
+    with make_server("127.0.0.1", port, application, server_class=LocalServer) as server:
         print(f"Business Decision Copilot is running at http://127.0.0.1:{port}", flush=True)
         try:
             server.serve_forever()

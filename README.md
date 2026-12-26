@@ -12,6 +12,12 @@ python app.py
 
 Open [http://127.0.0.1:8000](http://127.0.0.1:8000). Set the `PORT` environment variable to select a different local port.
 
+## Deploy on Render
+
+[Deploy to Render](https://render.com/deploy?repo=https://github.com/akamath2005/Business-Decision-Copilot) opens the repository's Blueprint. Sign in to Render and approve the free web service. Render builds the app and displays its public URL on the service dashboard.
+
+The dashboard, CSV uploads, and scenarios work without an API key. The optional AI briefing is disabled by default on the public deployment.
+
 ## Demo walkthrough
 
 1. Open the dashboard and review baseline revenue, cost, gross profit, and margin. Expand **View monthly figures** to see the data behind the chart.
@@ -58,4 +64,4 @@ Set `OPENAI_API_KEY` and `OPENAI_MODEL` as server environment variables and rest
 | `dataco-business-decision-copilot.csv` | Monthly DataCo sales for the default dashboard |
 | `data/sample-sales.csv` | Synthetic dataset for the demo |
 
-The server binds to the local machine. Uploaded data is held in the browser session and processed by the server on each request. It is discarded when the page reloads.
+The development server binds to the local machine. The Render service runs the same app through Gunicorn. Uploaded data is held in the browser session and processed by the server on each request. It is discarded when the page reloads.
