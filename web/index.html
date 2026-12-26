@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#181d2d">
+  <title>Business Decision Copilot</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <aside class="sidebar">
+    <a class="brand" href="#overview"><span class="mark" aria-hidden="true">↗</span><span>Business Decision<br>Copilot</span></a>
+    <nav aria-label="Workspace">
+      <a href="#overview">Overview</a>
+      <a href="#scenarios">Scenario planner</a>
+      <a href="#products">Product performance</a>
+    </nav>
+    <div class="source">
+      <p>DATA SOURCE</p>
+      <strong id="source-name">Sample sales</strong>
+      <span id="source-size">Loading records…</span>
+      <button type="button" id="reset" hidden>Restore sample data</button>
+      <a href="/sample-sales.csv" download>Download sample CSV ↓</a>
+    </div>
+  </aside>
+  <main id="overview">
+    <header class="page-heading">
+      <div><p class="eyebrow">SALES ANALYTICS</p><h1>Decision overview</h1><p id="period">Loading sales data…</p></div>
+      <label class="upload">↑ Upload CSV<input id="upload" type="file" accept=".csv,text/csv"></label>
+    </header>
+    <p id="error" class="error" role="alert" hidden></p>
+    <div class="filters" aria-label="Analysis filters">
+      <label>Product<select id="product"><option value="">All products</option></select></label>
+      <label>Region<select id="region"><option value="">All regions</option></select></label>
+      <label>Currency<select id="currency"><option>INR</option><option>USD</option><option>EUR</option><option>GBP</option></select></label>
+    </div>
+    <p id="empty" class="card" hidden>No sales match these filters.</p>
+    <div id="results">
+      <section class="metrics" aria-label="Baseline metrics">
+        <article><span>Revenue</span><strong id="revenue">—</strong></article>
+        <article><span>Total cost</span><strong id="cost">—</strong></article>
+        <article><span>Gross profit</span><strong id="profit">—</strong></article>
+        <article><span>Gross margin</span><strong id="margin">—</strong></article>
+      </section>
+      <div class="insight-grid">
+        <section class="card trend">
+          <div class="card-heading"><div><h2>Monthly performance</h2><p>Revenue and gross profit</p></div><div class="legend"><span>Revenue</span><span>Profit</span></div></div>
+          <canvas id="chart" role="img" aria-describedby="chart-table" aria-label="Monthly revenue and profit chart"></canvas>
+          <details id="chart-table"><summary>View monthly figures</summary><div class="table-scroll"><table><thead><tr><th>Month</th><th>Revenue</th><th>Profit</th></tr></thead><tbody id="monthly"></tbody></table></div></details>
+        </section>
+        <section class="card briefing">
+          <h2>Decision brief</h2>
+          <p id="brief" aria-live="polite">Loading your analysis…</p>
+          <button id="ai" type="button" hidden>Generate AI briefing</button>
+          <small id="ai-note" hidden>Sends aggregate figures to OpenAI.</small>
+          <p id="ai-result" aria-live="polite" hidden></p>
+        </section>
+      </div>
+      <section class="card" id="scenarios">
+        <div class="card-heading"><div><h2>Scenario planner</h2><p>Compare two sets of assumptions against the current baseline.</p></div></div>
+        <form id="scenario-form">
+          <div class="scenario-grid">
+            <fieldset><legend>Scenario A</legend>
+              <label>Price change (%)<input name="a-price" type="number" value="5" min="-100" max="500" step="any" required></label>
+              <label>Volume change (%)<input name="a-volume" type="number" value="-2" min="-100" max="500" step="any" required></label>
+              <label>Unit cost change (%)<input name="a-cost" type="number" value="0" min="-100" max="500" step="any" required></label>
+            </fieldset>
+            <fieldset><legend>Scenario B</legend>
+              <label>Price change (%)<input name="b-price" type="number" value="-3" min="-100" max="500" step="any" required></label>
+              <label>Volume change (%)<input name="b-volume" type="number" value="12" min="-100" max="500" step="any" required></label>
+              <label>Unit cost change (%)<input name="b-cost" type="number" value="-4" min="-100" max="500" step="any" required></label>
+            </fieldset>
+          </div>
+          <button class="primary" type="submit">Compare scenarios →</button>
+        </form>
+        <div class="table-scroll"><table><thead><tr><th>Case</th><th>Revenue</th><th>Cost</th><th>Profit</th><th>Margin</th><th>Profit change</th></tr></thead><tbody id="comparison"></tbody></table></div>
+        <p class="footnote">Projected costs scale with sales volume. Price, volume, and cost changes are assumptions for the selected dataset.</p>
+      </section>
+      <section class="card" id="products">
+        <div class="card-heading"><div><h2>Product performance</h2><p>Products ranked by gross profit.</p></div></div>
+        <div class="table-scroll"><table><thead><tr><th>Product</th><th>Units</th><th>Revenue</th><th>Cost</th><th>Profit</th><th>Margin</th></tr></thead><tbody id="product-rows"></tbody></table></div>
+      </section>
+    </div>
+  </main>
+</body>
+</html>
