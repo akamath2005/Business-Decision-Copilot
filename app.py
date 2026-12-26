@@ -12,12 +12,19 @@ from urllib.request import Request, urlopen
 from analytics import analyze, parse_sales
 
 ROOT = Path(__file__).resolve().parent
-DEMO = (ROOT / "data" / "sample-sales.csv").read_text(encoding="utf-8")
+DATA_FILES = {
+    "dataco": "dataco-business-decision-copilot.csv",
+    "sample": "data/sample-sales.csv",
+}
+DATASETS = {
+    name: (ROOT / path).read_text(encoding="utf-8") for name, path in DATA_FILES.items()
+}
 ASSETS = {
     "/": ("web/index.html", "text/html; charset=utf-8"),
     "/styles.css": ("web/styles.css", "text/css; charset=utf-8"),
     "/app.js": ("web/app.js", "text/javascript; charset=utf-8"),
-    "/sample-sales.csv": ("data/sample-sales.csv", "text/csv; charset=utf-8"),
+    "/sample-sales.csv": (DATA_FILES["sample"], "text/csv; charset=utf-8"),
+    "/dataco-business-decision-copilot.csv": (DATA_FILES["dataco"], "text/csv; charset=utf-8"),
 }
 MAX_BODY = 2_500_000
 
@@ -94,7 +101,12 @@ class Handler(BaseHTTPRequestHandler):
             source = data.get("csv")
             if source is not None and not isinstance(source, str):
                 raise ValueError("CSV must be text.")
-            result = analyze(parse_sales(DEMO if source is None else source), data.get("filters"), data.get("scenarios"))
+            if source is None:
+                dataset = data.get("dataset", "sample")
+                if dataset not in ("dataco", "sample"):
+                    raise ValueError("Choose an available dataset.")
+                source = DATASETS[dataset]
+            result = analyze(parse_sales(source), data.get("filters"), data.get("scenarios"))
             if path == "/api/briefing":
                 currency = data.get("currency")
                 if currency not in ("INR", "USD", "EUR", "GBP") or not result["baseline"]:

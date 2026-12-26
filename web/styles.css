@@ -17,6 +17,7 @@ nav a:hover, nav a:focus-visible { background:#32384e; }
 .source p { font-size:.7rem; color:#c2bad4; font-weight:700; letter-spacing:.12em; margin:0; }
 .source span, .source a { font-size:.83rem; color:#d1c9e1; }
 .source a { margin-top:8px; }
+.dataset-buttons { display:flex; flex-wrap:wrap; gap:6px; }
 .source button { justify-self:start; margin-top:6px; font-size:.8rem; }
 main { padding:36px clamp(18px, 3vw, 48px) 50px; width:100%; max-width:1540px; margin:auto; }
 .page-heading { display:flex; justify-content:space-between; align-items:center; gap:14px; margin-bottom:22px; }
@@ -60,6 +61,7 @@ th, td { border-bottom:1px solid var(--line); padding:9px 8px; text-align:right;
 th:first-child, td:first-child { text-align:left; }
 thead th { background:#f7f6fb; color:#53586a; font-size:.8rem; }
 .footnote { font-size:.8rem; margin-top:12px; }
+.data-note { margin:-6px 0 15px; }
 .error { border:1px solid #e3a9a6; color:#8a211f; background:#fff0ef; padding:10px; margin:0 0 15px; border-radius:8px; }
 @media(max-width:1050px) { .scenario-grid { grid-template-columns:1fr; } }
 @media(max-width:790px) {

@@ -1,6 +1,6 @@
 # Business Decision Copilot
 
-Business Decision Copilot is a local web application for reviewing sales performance and comparing pricing, volume, and cost decisions. It ships with 108 synthetic sales records covering three products and three regions.
+Business Decision Copilot is a local web application for reviewing sales performance and comparing pricing, volume, and cost decisions. It opens with DataCo sales and includes a smaller synthetic dataset for quick demos.
 
 ## Run locally
 
@@ -17,7 +17,14 @@ Open [http://127.0.0.1:8000](http://127.0.0.1:8000). Set the `PORT` environment 
 1. Open the dashboard and review baseline revenue, cost, gross profit, and margin. Expand **View monthly figures** to see the data behind the chart.
 2. Select a product or region and observe how the metrics and scenario results change.
 3. In **Scenario planner**, enter percentage changes for price, volume, and unit cost. Select **Compare scenarios** to see projected revenue, cost, gross profit, margin, and profit change for both scenarios.
-4. Review the decision brief and product ranking. Choose **Upload CSV** to repeat the analysis with your own dataset.
+4. Review the decision brief and product ranking. Use **Use sample data** for a smaller walkthrough, or **Upload CSV** to explore your own data.
+
+## Included datasets
+
+- **DataCo sales (USD, default).** The 180,519 source order lines are grouped into 1,330 rows by order month, product category, and market. All order statuses are included, including pending, canceled, and suspected fraud. The totals represent recorded order activity and may differ from realized sales. Revenue uses the post-discount order item total. Cost is implied by subtracting reported order-line profit from that total. Each date is the first day of its group’s month.
+- **Synthetic sample (INR).** The smaller dataset has 108 rows across three products, three regions, and twelve months.
+
+DataCo source: Fabian Constante, Fernando Silva, and António Pereira (2019), [DataCo SMART SUPPLY CHAIN FOR BIG DATA ANALYSIS, Version 5](https://doi.org/10.17632/8gx2fvg2k6.5), Mendeley Data, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The app-ready CSV keeps only grouped dates, categories, markets, and sales measures.
 
 ## Input CSV
 
@@ -48,6 +55,7 @@ Set `OPENAI_API_KEY` and `OPENAI_MODEL` as server environment variables and rest
 | `app.py` | Local HTTP server, analysis endpoints, optional AI integration |
 | `analytics.py` | CSV validation, filtering, aggregation, and scenario calculations |
 | `web/` | Dashboard interface, interactive chart, and scenario controls |
+| `dataco-business-decision-copilot.csv` | Monthly DataCo sales for the default dashboard |
 | `data/sample-sales.csv` | Synthetic dataset for the demo |
 
 The server binds to the local machine. Uploaded data is held in the browser session and processed by the server on each request. It is discarded when the page reloads.

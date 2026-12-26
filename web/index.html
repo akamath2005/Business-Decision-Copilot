@@ -18,9 +18,13 @@
     </nav>
     <div class="source">
       <p>DATA SOURCE</p>
-      <strong id="source-name">Sample sales</strong>
+      <strong id="source-name">DataCo sales</strong>
       <span id="source-size">Loading records…</span>
-      <button type="button" id="reset" hidden>Restore sample data</button>
+      <div class="dataset-buttons">
+        <button type="button" id="dataco" hidden>Use DataCo</button>
+        <button type="button" id="sample">Use sample data</button>
+      </div>
+      <a href="/dataco-business-decision-copilot.csv" download>Download DataCo CSV ↓</a>
       <a href="/sample-sales.csv" download>Download sample CSV ↓</a>
     </div>
   </aside>
@@ -33,8 +37,9 @@
     <div class="filters" aria-label="Analysis filters">
       <label>Product<select id="product"><option value="">All products</option></select></label>
       <label>Region<select id="region"><option value="">All regions</option></select></label>
-      <label>Currency<select id="currency"><option>INR</option><option>USD</option><option>EUR</option><option>GBP</option></select></label>
+      <label>Currency<select id="currency"><option>INR</option><option selected>USD</option><option>EUR</option><option>GBP</option></select></label>
     </div>
+    <p id="data-note" class="footnote data-note">DataCo includes all order statuses. Cost is derived from order totals and reported profit.</p>
     <p id="empty" class="card" hidden>No sales match these filters.</p>
     <div id="results">
       <section class="metrics" aria-label="Baseline metrics">

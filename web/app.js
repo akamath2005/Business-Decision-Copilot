@@ -2,7 +2,11 @@
 
 const $ = (id) => document.getElementById(id);
 const starter = [{ price: 5, volume: -2, cost: 0 }, { price: -3, volume: 12, cost: -4 }];
-let state = { csv: null, name: "Sample sales", scenarios: starter, filters: { product: null, region: null } };
+const datasets = {
+  dataco: { name: "DataCo sales", currency: "USD" },
+  sample: { name: "Sample sales", currency: "INR" },
+};
+let state = { csv: null, dataset: "dataco", name: datasets.dataco.name, scenarios: starter, filters: { product: null, region: null } };
 let snapshot;
 let revision = 0;
 let longBrief;
@@ -105,7 +109,10 @@ function render() {
   const { baseline, period, options, scenarios, products, months, rowCount } = snapshot;
   $("source-name").textContent = state.name;
   $("source-size").textContent = `${number(rowCount)} matching sales records`;
-  $("reset").hidden = state.csv === null;
+  for (const dataset of Object.keys(datasets)) {
+    $(dataset).hidden = state.csv === null && state.dataset === dataset;
+  }
+  $("data-note").hidden = state.csv !== null || state.dataset !== "dataco";
   $("period").textContent = baseline ? `${period[0]} to ${period[1]}` : "Current selection";
   for (const field of ["product", "region"]) selectOptions(field, options[field]);
   $("empty").hidden = Boolean(baseline);
@@ -133,7 +140,7 @@ function render() {
   drawChart();
 }
 
-async function update(candidate) {
+async function update(candidate, currency) {
   const ticket = ++revision;
   busy = true;
   showError("");
@@ -141,6 +148,7 @@ async function update(candidate) {
   try {
     const result = await request("/api/analyze", candidate);
     if (ticket !== revision) return;
+    if (currency) $("currency").value = currency;
     state = candidate;
     snapshot = result;
     longBrief = null;
@@ -188,9 +196,11 @@ $("upload").addEventListener("change", async (event) => {
     showError(error.message);
   }
 });
-$("reset").addEventListener("click", () => update({
-  ...state, csv: null, name: "Sample sales", filters: { product: null, region: null },
-}));
+for (const [dataset, { name, currency }] of Object.entries(datasets)) {
+  $(dataset).addEventListener("click", () => update({
+    ...state, csv: null, dataset, name, filters: { product: null, region: null },
+  }, currency));
+}
 $("ai").addEventListener("click", async () => {
   if (busy) return;
   const ticket = revision;
