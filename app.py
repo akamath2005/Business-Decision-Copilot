@@ -3,6 +3,7 @@
 import csv
 import json
 import os
+from html import escape
 from http import HTTPStatus
 from pathlib import Path
 from urllib.error import URLError
@@ -71,6 +72,26 @@ def route_request(environ):
     path = environ["PATH_INFO"]
     method = environ["REQUEST_METHOD"]
     if method in ("GET", "HEAD"):
+        origin = os.getenv("RENDER_EXTERNAL_URL", "").rstrip("/")
+        if path == "/robots.txt":
+            rules = "User-agent: *\nAllow: /\n"
+            if origin:
+                rules += f"Sitemap: {origin}/sitemap.xml\n"
+            return 200, rules.encode(), "text/plain; charset=utf-8"
+        if origin and path == "/sitemap.xml":
+            xml = ('<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'
+                   f'<url><loc>{escape(origin)}/</loc></url></urlset>')
+            return 200, xml.encode(), "application/xml; charset=utf-8"
+        if path == "/":
+            page = (ROOT / ASSETS[path][0]).read_text(encoding="utf-8")
+            tags = ['<meta name="description" content="Explore DataCo sales or upload a CSV to compare how pricing, volume and cost changes affect gross profit and margin.">']
+            if origin:
+                tags.append(f'<link rel="canonical" href="{escape(origin)}/">')
+            token = os.getenv("GOOGLE_SITE_VERIFICATION")
+            if token:
+                tags.append(f'<meta name="google-site-verification" content="{escape(token)}">')
+            page = page.replace("</head>", "\n".join(tags) + "\n</head>", 1)
+            return 200, page.encode(), ASSETS[path][1]
         if path == "/health":
             return json_response(200, {"status": "ok"})
         if path == "/api/config":
